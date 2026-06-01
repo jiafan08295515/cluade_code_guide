@@ -75,7 +75,7 @@ claude_code_guide/
 |------|------|------|
 | Claude Code | 已安装 | [安装指南](https://docs.anthropic.com/en/docs/claude-code) |
 | Python | 3.8+ | 仅封面图生成功能需要 |
-| API 密钥 | Anthropic + Gemini | 见下方配置说明 |
+| API 密钥 | DeepSeek + Gemini | 见下方配置说明 |
 
 ### 1. 克隆项目
 
@@ -91,7 +91,7 @@ cd claude_code_guide
 ```json
 {
   "env": {
-    "ANTHROPIC_API_KEY": "你的 Claude API 密钥",
+    "ANTHROPIC_AUTH_TOKEN": "你的 DeepSeek API 密钥",
     "GEMINI_API_KEY": "你的 Gemini API 密钥"
   }
 }
@@ -99,10 +99,41 @@ cd claude_code_guide
 
 | 环境变量 | 用途 | 获取方式 |
 |---------|------|---------|
-| `ANTHROPIC_API_KEY` | Claude API 调用（教程撰写与审查） | [Anthropic Console](https://console.anthropic.com/) |
+| `ANTHROPIC_AUTH_TOKEN` | DeepSeek API 调用（教程撰写与审查） | [DeepSeek 开放平台](https://platform.deepseek.com/) |
 | `GEMINI_API_KEY` | Gemini 图像生成 API（封面图生成） | [Google AI Studio](https://aistudio.google.com/apikey) |
 
-> 如果暂时不需要封面图生成功能，可以先只配置 `ANTHROPIC_API_KEY`。
+> 如果暂时不需要封面图生成功能，可以先只配置 `ANTHROPIC_AUTH_TOKEN`。
+>
+> **模型说明**：本项目通过 DeepSeek 的 Anthropic Messages API 兼容端点接入，文本生成任务使用 `deepseek-v4-pro` 模型。封面图生成因 DeepSeek 不支持图像生成，仍然使用 Gemini。模型配置（端点 URL、模型名称等）已在 `.claude/settings.json` 中预置，你只需要在 `settings.local.json` 中提供 API 密钥即可。
+
+### 2.1 切换模型提供商
+
+如果你需要使用其他模型提供商，修改 `.claude/settings.json` 和 `.claude/settings.local.json` 中的配置即可。
+
+**方案一：使用 Anthropic Claude（官方 API）**
+
+在 `.claude/settings.json` 中删除或注释掉 `ANTHROPIC_BASE_URL` 等 DeepSeek 专属配置，在 `.claude/settings.local.json` 中设置：
+
+```json
+{
+  "env": {
+    "ANTHROPIC_API_KEY": "你的 Claude API 密钥",
+    "GEMINI_API_KEY": "你的 Gemini API 密钥"
+  }
+}
+```
+
+**方案二：使用其他 Anthropic 兼容 API**
+
+修改 `.claude/settings.json` 中的 `ANTHROPIC_BASE_URL` 和模型名称，指向你选择的提供商端点。
+
+**模型映射参考：**
+
+| 角色 | Claude 原生 | DeepSeek 替代 | 说明 |
+|------|-----------|-------------|------|
+| Opus（最强推理） | claude-opus-4-8 | deepseek-v4-pro[1m] | 复杂教程撰写、深度审查 |
+| Sonnet（平衡） | claude-sonnet-4-6 | deepseek-v4-pro[1m] | 日常撰写 |
+| Haiku（快速） | claude-haiku-4-5 | deepseek-v4-flash | 子代理（参考检索、上一篇读取） |
 
 ### 3. 安装 Python 依赖（可选）
 
@@ -266,6 +297,18 @@ reference-searcher → prev-article-reader → （撰写/审查）→ review-dep
 ### 如何添加新的写作风格？
 
 编辑 `.claude/reference/style-guide.md` 文件，所有技能和子代理都会自动引用更新后的风格指南。
+
+### 如何确认当前使用的是 DeepSeek 还是 Claude？
+
+在 Claude Code 中输入 `/model` 查看当前模型。如果显示 `deepseek-v4-pro` 或 `deepseek-v4-flash`，说明 DeepSeek 配置已生效。
+
+### 为什么封面图还需要 Gemini？
+
+DeepSeek 是纯文本模型，不支持图像生成。封面图功能依赖 Gemini 的图像生成能力，这是当前最能满足超宽屏（21:9）公众号封面需求的方案。
+
+### 教程撰写速度变慢了？
+
+如果从 Claude 切换到 DeepSeek，可能会注意到响应速度变化。DeepSeek 的响应时间可能比 Claude 略长，但费用更低。子代理任务（reference-searcher、prev-article-reader）默认使用 `deepseek-v4-flash` 快速模型，复杂写作任务使用 `deepseek-v4-pro` 确保质量。
 
 ## 参与贡献
 
